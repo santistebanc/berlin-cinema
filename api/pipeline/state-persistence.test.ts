@@ -70,7 +70,7 @@ try {
   const repository = path.join(__dirname, '../..');
   for (const name of ['api', 'shared', 'src', 'tsconfig.server.json'])
     fs.cpSync(path.join(repository, name), path.join(checkout, name), { recursive: true });
-  fs.symlinkSync(path.join(repository, 'node_modules'), path.join(checkout, 'node_modules'));
+  fs.symlinkSync(path.join(repository, 'node_modules'), path.join(checkout, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   fs.mkdirSync(path.join(checkout, 'pipeline'));
   const defaultFile = path.join(checkout, 'pipeline/state.json.gz');
   const seeded = new PipelineStore(defaultFile); assert.ok(seeded.acquireLease('seed'));

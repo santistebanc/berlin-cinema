@@ -78,12 +78,24 @@ export function sameFilmWithDifferentYear(a: any, b: any): boolean {
   if (!a.year || !b.year || Math.abs(Number(a.year) - Number(b.year)) <= 1 || !sharedDirector(a, b) || sharedCast(a, b) < 2) return false;
   return fullTitleMatches(a, b);
 }
+
+/** A premiere event is not the feature film when only the provider title adds that event label. */
+export function providerAddsEventTitle(candidate: any, listing: any): boolean {
+  const eventSuffix = /\s+(?:world\s+premiere|premiere(?:\s+(?:event|screening|special))?|red\s+carpet)\s*$/i;
+  const candidateTitle = String(candidate.title ?? candidate.tmdbTitle ?? '');
+  const listingTitle = String(listing.title ?? listing.rawTitle ?? '');
+  const baseTitle = candidateTitle.replace(eventSuffix, '').trim();
+  return baseTitle !== candidateTitle && normalize(baseTitle) === normalize(listingTitle)
+    && !eventSuffix.test(listingTitle);
+}
+
 /** Names retrieve candidates; independent credits/years or accepted IDs support identity. */
 export function supportsFilmIdentity(a: any, b: any): boolean {
   // A combined screening is not one constituent work, even when their credits overlap.
   const combined = (value: any) => [value.title, value.rawTitle, ...(value.titles ?? [])]
     .some(title => typeof title === 'string' && /\s\+\s/.test(title));
   if ((combined(a) || combined(b)) && !fullTitleMatches(a, b)) return false;
+  if (providerAddsEventTitle(b, a)) return false;
   if (a.verifiedImdbId && b.verifiedImdbId && a.verifiedImdbId === b.verifiedImdbId) return true;
   if (a.tmdbId && b.tmdbId && a.tmdbId === b.tmdbId) return true;
   const year = a.year && b.year && Math.abs(Number(a.year) - Number(b.year)) <= 1;

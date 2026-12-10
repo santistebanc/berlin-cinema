@@ -113,6 +113,14 @@ async function main() {
         translations: { translations: [{ iso_639_1: 'de', data: { title: 'Die Teufel' } }] },
         credits: { cast: [], crew: [{ name: 'Ken Russell', job: 'Director' }] } },
     },
+    'task-1033-world-premiere-event': {
+      raw: { title: 'Avengers: Doomsday', year: 2026, director: 'Anthony Russo', runtime: 165,
+        country: 'USA', cast: ['Robert Downey Jr.', 'Chris Evans', 'Chris Hemsworth'] },
+      data: { details: { id: 1870711, title: 'Avengers: Doomsday World Premiere', original_title: 'Avengers: Doomsday World Premiere',
+        release_date: '2026-12-14', runtime: 165 }, alternativeTitles: [{ title: 'Avengers: Doomsday' }],
+        credits: { cast: [{ name: 'Robert Downey Jr.' }, { name: 'Chris Evans' }, { name: 'Chris Hemsworth' }],
+          crew: [{ name: 'Anthony Russo', job: 'Director' }] } },
+    },
   };
   const subtitle = scenarios['descriptive-subtitle'];
   const projected = { ...tmdbMovieData(subtitle.data), year: 2026, title: 'Menopause Mystery' };
@@ -146,11 +154,26 @@ async function main() {
     const snapshot = await runPipeline({ store: pipelineStore, collections: [collection], now: NOW,
       network: false, tmdb: mode === 'cached' ? null : tmdb, model: null, publish: false, audit: false,
       osm: [{ id: 'node/1', name: 'Example Cinema', address: 'Example Street 1, 10115 Berlin', insideBerlin: true, website: null }] });
-    const verified = lineage[0] === 'berlin.de' && mode !== 'ambiguous';
+    const verified = lineage[0] === 'berlin.de' && mode !== 'ambiguous' && scenario !== 'task-1033-world-premiere-event';
     assert.equal(snapshot.movies[0].identityStatus, verified ? 'verified' : 'source-only',
       `${scenario}/${mode}/${lineage}: only unique independent evidence may establish the provider match`);
     assert.equal(pipelineStore.entity(snapshot.movies[0].id)?.data.tmdbId ?? null, verified ? 620 : null);
     assert.equal(snapshot.movies[0].plot, 'An independently supplied synopsis.', 'Source descriptions survive without a provider match');
+    if (scenario === 'task-1033-world-premiere-event' && mode === 'cached' && lineage[0] === 'berlin.de') {
+      const stale = pipelineStore.entity(snapshot.movies[0].id)!;
+      stale.data.tmdbId = 1870711;
+      stale.data.metadataEvidence = fingerprint(filmMetadataInput(stale));
+      pipelineStore.saveEntity(stale);
+      pipelineStore.saveFields(stale.id, [...pipelineStore.fields(stale.id), {
+        field: 'tmdbTitle', value: 'Avengers: Doomsday World Premiere', source: 'TMDb:1870711', observationId: null,
+        observedAt: NOW, selectedAt: NOW, reason: 'Previously accepted provider match', identityVerified: true, evidenceRole: 'tmdb',
+      }]);
+      const refreshed = await runPipeline({ store: pipelineStore, collections: [collection], now: NOW,
+        network: false, tmdb: null, model: null, publish: false, audit: false,
+        osm: [{ id: 'node/1', name: 'Example Cinema', address: 'Example Street 1, 10115 Berlin', insideBerlin: true, website: null }] });
+      assert.equal(refreshed.movies[0].identityStatus, 'source-only', 'Task 1033: discard a saved premiere match and do not reuse its artwork');
+      assert.equal(pipelineStore.entity(stale.id)?.data.tmdbId ?? null, null, 'Task 1033: remove the saved premiere identity');
+    }
     if (scenario === 'provider-director-alias' && mode === 'retrieved' && lineage[0] === 'berlin.de')
       assert.deepEqual(aliasCalls, [1820858], 'Fetch only the mismatched credited person, once');
     if (scenario === 'provider-director-alias' && mode === 'retrieved' && lineage[0] === 'berlin.de') {

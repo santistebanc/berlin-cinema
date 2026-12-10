@@ -5,7 +5,7 @@ import { Entity, FieldValue, Observation, fingerprint, normalize } from './domai
 import { flag, identityConflict, similarity } from './resolve';
 import { PipelineStore } from './store';
 import { parseLabel } from './labels';
-import { CachedFilmEvidence, corroboratedTitleExtension, creditNames, filmMetadataInput, fullTitleMatches, sameFilmWithDifferentYear, sharedCast, sharedDirector, supportsFilmIdentity } from './identity-evidence';
+import { CachedFilmEvidence, corroboratedTitleExtension, creditNames, filmMetadataInput, fullTitleMatches, providerAddsEventTitle, sameFilmWithDifferentYear, sharedCast, sharedDirector, supportsFilmIdentity } from './identity-evidence';
 import { filmSearchTitles } from '../../shared/film-title-search';
 import { cachedDirectorAliases } from './person-aliases';
 import type { FilmScreeningMatch } from './film-screening-evidence';
@@ -38,6 +38,9 @@ export async function enrichEntity(store: PipelineStore, engine: DecisionEngine,
   if (!selected.has('year') && labelYear) set('year', parseLabel(labelYear.data.rawTitle || labelYear.data.title).year, labelYear.source,
     labelYear.id, labelYear.observedAt, 'Explicit year interpreted from the source label', false);
   let acceptedId = entity.data.tmdbId as number | undefined;
+  const previousProviderTitle = prior.find(field => field.field === 'tmdbTitle' && field.identityVerified
+    && field.source === `TMDb:${acceptedId}`)?.value;
+  if (acceptedId && providerAddsEventTitle({ title: previousProviderTitle }, { title: entity.name })) acceptedId = undefined;
   const metadataSubject = `metadata:${entity.id}`;
   const originalInput = filmMetadataInput(entity);
   const retainedVerification = entity.data.tmdbId && entity.data.metadataEvidence === fingerprint(originalInput)
@@ -156,7 +159,8 @@ export async function enrichEntity(store: PipelineStore, engine: DecisionEngine,
     const exact = details.filter(candidate => [entity.name, ...(entity.data.titles ?? [])]
       .some(title => [candidate.title, candidate.originalTitle, ...(candidate.alternativeTitles ?? [])].filter(Boolean).some(t => normalize(t) === normalize(title)))
       && input.year && candidate.year === input.year && input.director && candidate.director
-      && [candidate.director, ...(candidate.directors ?? [])].some(director => normalize(input.director) === normalize(director)));
+      && [candidate.director, ...(candidate.directors ?? [])].some(director => normalize(input.director) === normalize(director))
+      && supportsFilmIdentity({ ...input, cast: identityCast }, candidate));
     const corroborated = details.filter(candidate => (fullTitleMatches(input, candidate) || corroboratedTitleExtension(input, candidate))
       && supportsFilmIdentity({ ...input, cast: identityCast }, candidate));
     if (corroborated.length === 1) acceptedId = corroborated[0].id;
