@@ -1,60 +1,39 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
-import { Movie } from '../types';
 import Button from './ui/Button';
 import TextInput from './ui/TextInput';
-import { getHomeSearch, homePathWithSearch, setHomeSearch } from '../utils/homeSearch';
+import { getHomeSearch, homePath, rememberedHome, rememberHome, withSearch } from '../utils/homeSearch';
 
-interface SearchBarProps {
-  movies: Movie[];
-  onSearch: (query: string) => void;
-}
-
-const SearchBar: React.FC<SearchBarProps> = ({ movies: _movies, onSearch: _onSearch }) => {
+const SearchBar: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const isHome = pathname === '/';
-  const urlSearch = searchParams.get('search') ?? '';
-  const [searchQuery, setSearchQuery] = useState(() => urlSearch || getHomeSearch());
+  const isHome = useLocation().pathname === '/';
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('search') ?? getHomeSearch());
+  const wasHome = useRef(false);
 
   useEffect(() => {
+    const arrived = isHome && !wasHome.current;
+    wasHome.current = isHome;
     if (!isHome) {
       setSearchQuery(getHomeSearch());
       return;
     }
-    if (!urlSearch) {
-      const stored = getHomeSearch();
-      if (stored) {
-        setSearchParams({ search: stored }, { replace: true });
-        setSearchQuery(stored);
-        return;
-      }
+    // Coming back to a plain home address restores the last search and filters.
+    if (arrived && !searchParams.toString() && rememberedHome().toString()) {
+      setSearchParams(rememberedHome(), { replace: true });
+      return;
     }
-    setSearchQuery(urlSearch);
-    setHomeSearch(urlSearch);
-  }, [isHome, urlSearch, setSearchParams]);
+    rememberHome(searchParams);
+    setSearchQuery(searchParams.get('search') ?? '');
+  }, [isHome, searchParams, setSearchParams]);
 
-  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const query = event.target.value;
+  const search = (query: string) => {
     setSearchQuery(query);
-    setHomeSearch(query);
-    if (isHome) {
-      setSearchParams(query.trim() ? { search: query } : {}, { replace: true });
-    } else {
-      navigate(homePathWithSearch(query));
-    }
-  };
-
-  const clearSearch = () => {
-    setSearchQuery('');
-    setHomeSearch('');
-    if (isHome) {
-      setSearchParams({}, { replace: true });
-    } else {
-      navigate('/');
-    }
+    const next = withSearch(isHome ? searchParams : rememberedHome(), query);
+    rememberHome(next);
+    if (isHome) setSearchParams(next, { replace: true });
+    else navigate(homePath(next));
   };
 
   return (
@@ -65,7 +44,7 @@ const SearchBar: React.FC<SearchBarProps> = ({ movies: _movies, onSearch: _onSea
           aria-label="Search films"
           placeholder="Search title, director, actor, genre…"
           value={searchQuery}
-          onChange={handleInputChange}
+          onChange={(event: React.ChangeEvent<HTMLInputElement>) => search(event.target.value)}
           className={`h-12 py-2 pl-11 ${searchQuery ? 'pr-12' : 'pr-4'} text-sm transition-shadow ${
             searchQuery ? 'border-[rgb(var(--accent))] shadow-[0_0_0_3px_rgb(var(--accent)/0.16)]' : ''
           }`}
@@ -77,7 +56,7 @@ const SearchBar: React.FC<SearchBarProps> = ({ movies: _movies, onSearch: _onSea
 
         {searchQuery && (
           <Button
-            onClick={clearSearch}
+            onClick={() => search('')}
             variant="ghost"
             size="icon"
             aria-label="Clear search"

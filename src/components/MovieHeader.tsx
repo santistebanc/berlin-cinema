@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Check, ExternalLink, Play, Share2 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Check, ExternalLink, Play, Share2 } from 'lucide-react';
 import { Movie } from '../types';
 import MoviePoster from './ui/MoviePoster';
 import { differentOriginalTitle, englishTitle } from '../utils/movieTitle';
@@ -10,9 +10,10 @@ interface Props {
   onBack: () => void;
   onShare: () => void;
   shared: boolean;
+  onShowtimes: () => void;
 }
 
-const MovieHeader: React.FC<Props> = ({ movie, plot, onBack, onShare, shared }) => {
+const MovieHeader: React.FC<Props> = ({ movie, plot, onBack, onShare, shared, onShowtimes }) => {
   const displayTitle = englishTitle(movie);
   const originalTitle = differentOriginalTitle(movie);
   const rating = movie.imdbRating ?? movie.rating;
@@ -41,7 +42,7 @@ const MovieHeader: React.FC<Props> = ({ movie, plot, onBack, onShare, shared }) 
           <div className="flex items-center justify-between">
             <button
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold transition-colors hover:opacity-80"
+              className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold transition-colors hover:opacity-80"
               style={{ color: 'rgb(var(--accent-text))' }}
             >
               <ArrowLeft className="h-4 w-4" />
@@ -142,6 +143,16 @@ const MovieHeader: React.FC<Props> = ({ movie, plot, onBack, onShare, shared }) 
                 ))}
               </div>
 
+              <button
+                type="button"
+                onClick={onShowtimes}
+                className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-white transition-colors hover:opacity-90 sm:hidden"
+                style={{ backgroundColor: 'rgb(var(--accent-strong))' }}
+              >
+                <ArrowDown className="h-4 w-4" />
+                Showtimes
+              </button>
+
               {(movie.trailerUrl || movie.imdbId) && (
                 <div className="mt-4 flex items-center gap-5">
                   {movie.trailerUrl && (
@@ -149,7 +160,7 @@ const MovieHeader: React.FC<Props> = ({ movie, plot, onBack, onShare, shared }) 
                       href={movie.trailerUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold transition-colors hover:opacity-80"
+                      className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold transition-colors hover:opacity-80"
                       style={{ color: 'rgb(var(--accent))' }}
                     >
                       <Play className="h-4 w-4" fill="currentColor" />
@@ -161,7 +172,7 @@ const MovieHeader: React.FC<Props> = ({ movie, plot, onBack, onShare, shared }) 
                       href={`https://www.imdb.com/title/${movie.imdbId}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold transition-colors hover:opacity-80"
+                      className="inline-flex min-h-8 items-center gap-1.5 text-sm font-semibold transition-colors hover:opacity-80"
                       style={{ color: 'rgb(var(--text-soft))' }}
                     >
                       <ExternalLink className="h-3.5 w-3.5" />

@@ -2,15 +2,16 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Logo from './Logo';
 import SearchBar from './SearchBar';
-import { Movie } from '../types';
-import { setHomeSearch } from '../utils/homeSearch';
+import type { MovieDataState } from '../services/movie-data';
+import { forgetHome } from '../utils/homeSearch';
 
 interface HeaderProps {
-  movies: Movie[];
-  onSearch: (query: string) => void;
+  filmCount: number;
+  loading: boolean;
+  dataState: MovieDataState;
 }
 
-const Header: React.FC<HeaderProps> = ({ movies, onSearch }) => {
+const Header: React.FC<HeaderProps> = ({ filmCount, loading, dataState }) => {
   const isHome = useLocation().pathname === '/';
   const now = new Date();
   const dateLabel = new Intl.DateTimeFormat('en-GB', {
@@ -27,7 +28,7 @@ const Header: React.FC<HeaderProps> = ({ movies, onSearch }) => {
             className="brand-link"
             style={{ color: 'rgb(var(--accent))' }}
             onClick={() => {
-              setHomeSearch('');
+              forgetHome();
               sessionStorage.removeItem('scroll:/');
               if (isHome) window.scrollTo(0, 0);
             }}
@@ -42,12 +43,16 @@ const Header: React.FC<HeaderProps> = ({ movies, onSearch }) => {
             </div>
           </Link>
 
-          <SearchBar movies={movies} onSearch={onSearch} />
+          <SearchBar />
           <div className="header-programme-summary">
             <time dateTime={new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(now)}>
               {dateLabel}
             </time>
-            <p>{movies.length} films in the programme</p>
+            <p>
+              {filmCount === 0 && loading ? 'Loading the programme…'
+                : dataState === 'unavailable' ? 'Programme unavailable'
+                : `${filmCount} film${filmCount === 1 ? '' : 's'} in the programme`}
+            </p>
           </div>
         </div>
       </div>

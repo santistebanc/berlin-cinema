@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMovies } from '../contexts/MovieContext';
@@ -6,9 +6,12 @@ import { buildCinemaColors } from '../utils/cinemaUtils';
 import { useShowtimeFilters } from '../hooks/useShowtimeFilters';
 import MovieHeader from '../components/MovieHeader';
 import ShowtimesTable from '../components/ShowtimesTable';
+import type { TableMode } from '../components/ShowtimesToolbar';
+import type { ShowingClick } from '../components/ShowingEntry';
+import { shortDate } from '../utils/dateLabels';
 import CinemaPopup, { CinemaPopupInfo } from '../components/CinemaPopup';
 import DetailPageState from '../components/detail/DetailPageState';
-import { homePathWithSearch } from '../utils/homeSearch';
+import { homePath } from '../utils/homeSearch';
 import { englishTitle } from '../utils/movieTitle';
 import { navigateHomeWithPosterTransition, useBackToHomePosterTransition } from '../utils/posterTransition';
 
@@ -27,13 +30,21 @@ const MovieDetailPage: React.FC = () => {
     return movies.find((candidate) => candidate.slug === decodedTitle || candidate.slugAliases?.includes(decodedTitle)) ?? null;
   }, [movies, title]);
 
-  const [searchParams] = useSearchParams();
-  const filters = useShowtimeFilters(movie);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = useShowtimeFilters(useMemo(() => (movie ? [movie] : []), [movie]));
+  const showtimesRef = useRef<HTMLElement>(null);
   const cinemaColors = useMemo(() => (movie ? buildCinemaColors(movie) : {}), [movie]);
   useBackToHomePosterTransition(movie?.slug);
 
-  const handleCinemaClick = (cinemaName: string) => {
-    const cinema = movie?.cinemas.find(c => c.name === cinemaName);
+  const tableMode: TableMode = searchParams.get('mode') === 'grid' ? 'grid' : 'stacked';
+  const setTableMode = (mode: TableMode) => setSearchParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (mode === 'stacked') next.delete('mode'); else next.set('mode', mode);
+    return next;
+  }, { replace: true });
+
+  const handleShowingClick: ShowingClick = ({ date, time, showing }) => {
+    const cinema = movie?.cinemas.find(c => c.name === showing.cinema);
     if (cinema) {
       setSelectedCinemaForPopup({
         name: cinema.name,
@@ -45,6 +56,7 @@ const MovieDetailPage: React.FC = () => {
         latitude: cinema.latitude,
         longitude: cinema.longitude,
         locationEvidence: cinema.locationEvidence,
+        showing: [movie && englishTitle(movie), `${shortDate(date)}, ${time}`, showing.variants.join(' ')].filter(Boolean).join(' · '),
       });
     }
   };
@@ -68,7 +80,7 @@ const MovieDetailPage: React.FC = () => {
       <DetailPageState
         actionLabel="Back to listings"
         message={`We couldn’t load the film details right now. ${error}`}
-        onAction={() => navigate(homePathWithSearch())}
+        onAction={() => navigate(homePath())}
         title="Error Loading Movies"
       />
     );
@@ -79,7 +91,7 @@ const MovieDetailPage: React.FC = () => {
       <DetailPageState
         actionLabel="Back to listings"
         message="That film isn’t in the current listings. Go back to browse what’s playing now."
-        onAction={() => navigate(homePathWithSearch())}
+        onAction={() => navigate(homePath())}
         title="Movie Not Found"
       />
     );
@@ -146,34 +158,26 @@ const MovieDetailPage: React.FC = () => {
           <MovieHeader
             movie={movie}
             plot={movie.plot}
-            onBack={() => navigateHomeWithPosterTransition(movie.slug, () => navigate(homePathWithSearch()))}
+            onBack={() => navigateHomeWithPosterTransition(movie.slug, () => navigate(homePath()))}
             onShare={handleShare}
             shared={copied}
+            onShowtimes={() => {
+              showtimesRef.current?.focus({ preventScroll: true });
+              showtimesRef.current?.scrollIntoView();
+            }}
           />
         </div>
 
-        <div className="px-0 pb-6 sm:px-6 sm:pb-8 lg:px-9 lg:pb-10">
+        <section ref={showtimesRef} tabIndex={-1} aria-label="Showtimes" className="px-0 pb-6 outline-none sm:px-6 sm:pb-8 lg:px-9 lg:pb-10">
           <ShowtimesTable
             movie={movie}
-            tableMode={filters.tableMode}
-            setTableMode={filters.setTableMode}
-            availableCinemas={filters.availableCinemas}
-            availableDates={filters.availableDates}
-            availableVariants={filters.availableVariants}
-            selectedDates={filters.selectedDates}
-            selectedCinemas={filters.selectedCinemas}
-            selectedVariants={filters.selectedVariants}
-            toggleCinema={filters.toggleCinema}
-            toggleDate={filters.toggleDate}
-            toggleVariant={filters.toggleVariant}
-            toggleAllCinemas={filters.toggleAllCinemas}
-            toggleAllDates={filters.toggleAllDates}
-            toggleAllVariants={filters.toggleAllVariants}
-            resetFilters={filters.resetFilters}
+            tableMode={tableMode}
+            setTableMode={setTableMode}
+            filters={filters}
             cinemaColors={cinemaColors}
-            onCinemaClick={handleCinemaClick}
+            onShowingClick={handleShowingClick}
           />
-        </div>
+        </section>
       </div>
 
       <CinemaPopup

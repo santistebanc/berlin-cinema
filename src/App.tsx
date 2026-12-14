@@ -49,7 +49,7 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: 'rgb(var(--bg))' }}>
-      {!/^\/admin(?:\/|$)/.test(location.pathname) && <Header movies={movies} onSearch={() => {}} />}
+      {!/^\/admin(?:\/|$)/.test(location.pathname) && <Header filmCount={movies.length} loading={loading} dataState={dataState} />}
       <main>
         <Routes>
           <Route path="/admin/review" element={<Suspense fallback={<p className="body-muted p-8">Opening local review…</p>}><ReviewPage /></Suspense>} />

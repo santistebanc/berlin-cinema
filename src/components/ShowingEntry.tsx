@@ -1,19 +1,22 @@
 import React from 'react';
+import type { ShowingInfo } from '../types';
 import { cn } from '../utils/cn';
+
+export type ShowingClick = (clicked: { date: string; time: string; showing: ShowingInfo }) => void;
 
 interface Props {
   cinema: string;
   variants: string[];
   colorClass: string;
   label: string;
-  onCinemaClick: (name: string) => void;
+  onClick: () => void;
   uncertain?: boolean;
   edition?: string | null;
 }
 
-const ShowingEntry: React.FC<Props> = ({ cinema, variants, colorClass, label, onCinemaClick, uncertain, edition }) => (
+const ShowingEntry: React.FC<Props> = ({ cinema, variants, colorClass, label, onClick, uncertain, edition }) => (
   <button
-    onClick={() => onCinemaClick(cinema)}
+    onClick={onClick}
     className={cn(
       'flex max-w-full min-w-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium leading-4 transition-opacity hover:opacity-80 sm:max-w-[240px]',
       colorClass

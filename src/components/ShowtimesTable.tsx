@@ -2,104 +2,41 @@ import React from 'react';
 import { Movie } from '../types';
 import ShowtimesGrid from './ShowtimesGrid';
 import ShowtimesStacked from './ShowtimesStacked';
-import ShowtimesToolbar from './ShowtimesToolbar';
+import ShowtimesToolbar, { TableMode } from './ShowtimesToolbar';
+import type { ShowtimeFilters } from '../hooks/useShowtimeFilters';
+import { filmsWithShowings } from '../utils/showtimeFilters';
+import type { ShowingClick } from './ShowingEntry';
 
 interface Props {
   movie: Movie;
-  tableMode: 'grid' | 'stacked';
-  setTableMode: (mode: 'grid' | 'stacked') => void;
-  availableCinemas: string[];
-  availableDates: string[];
-  availableVariants: string[];
-  selectedDates: string[];
-  selectedCinemas: string[];
-  selectedVariants: string[];
-  toggleCinema: (v: string) => void;
-  toggleDate: (v: string) => void;
-  toggleVariant: (v: string) => void;
-  toggleAllCinemas: () => void;
-  toggleAllDates: () => void;
-  toggleAllVariants: () => void;
-  resetFilters: () => void;
+  tableMode: TableMode;
+  setTableMode: (mode: TableMode) => void;
+  filters: ShowtimeFilters;
   cinemaColors: Record<string, string>;
-  onCinemaClick: (name: string) => void;
+  onShowingClick: ShowingClick;
 }
 
-const ShowtimesTable: React.FC<Props> = ({
-  movie,
-  tableMode,
-  setTableMode,
-  availableCinemas,
-  availableDates,
-  availableVariants,
-  selectedDates,
-  selectedCinemas,
-  selectedVariants,
-  toggleCinema,
-  toggleDate,
-  toggleVariant,
-  toggleAllCinemas,
-  toggleAllDates,
-  toggleAllVariants,
-  resetFilters,
-  cinemaColors,
-  onCinemaClick,
-}) => {
-  const hasShowings = movie.showings && Object.keys(movie.showings).length > 0;
-
-  if (!hasShowings) {
-    return (
-      <div className="body-muted py-8 text-center">
-        No screenings match the current filters. Try enabling more cinemas, dates, or versions.
-      </div>
-    );
-  }
+const ShowtimesTable: React.FC<Props> = ({ movie, tableMode, setTableMode, filters, cinemaColors, onShowingClick }) => {
+  const View = tableMode === 'grid' ? ShowtimesGrid : ShowtimesStacked;
 
   return (
     <div className="relative">
-      <div>
-        <ShowtimesToolbar
-          tableMode={tableMode}
-          setTableMode={setTableMode}
-          availableCinemas={availableCinemas}
-          availableDates={availableDates}
-          availableVariants={availableVariants}
-          selectedCinemas={selectedCinemas}
-          selectedDates={selectedDates}
-          selectedVariants={selectedVariants}
-          toggleCinema={toggleCinema}
-          toggleDate={toggleDate}
-          toggleVariant={toggleVariant}
-          toggleAllCinemas={toggleAllCinemas}
-          toggleAllDates={toggleAllDates}
-          toggleAllVariants={toggleAllVariants}
-          resetFilters={resetFilters}
+      <ShowtimesToolbar tableMode={tableMode} setTableMode={setTableMode} filters={filters} />
+      {filmsWithShowings([movie], filters.chosen, filters.available).length === 0 ? (
+        <p role="status" className="body-muted px-4 py-8 text-center">
+          No screenings match these filters. Reset them to see every screening.
+        </p>
+      ) : (
+        <View
+          showings={movie.showings}
+          selectedDates={filters.shown.date}
+          selectedCinemas={filters.shown.cinema}
+          selectedVariants={filters.shown.version}
+          cinemaColors={cinemaColors}
+          includeUnknown={filters.chosen.version.length === 0}
+          onShowingClick={onShowingClick}
         />
-      </div>
-
-      <div>
-        {tableMode === 'grid' ? (
-          <ShowtimesGrid
-            showings={movie.showings}
-            selectedDates={selectedDates}
-            selectedCinemas={selectedCinemas}
-            selectedVariants={selectedVariants}
-            cinemaColors={cinemaColors}
-            includeUnknown={selectedVariants.length === availableVariants.length}
-            onCinemaClick={onCinemaClick}
-          />
-        ) : (
-          <ShowtimesStacked
-            showings={movie.showings}
-            selectedDates={selectedDates}
-            selectedCinemas={selectedCinemas}
-            selectedVariants={selectedVariants}
-            cinemaColors={cinemaColors}
-            includeUnknown={selectedVariants.length === availableVariants.length}
-            onCinemaClick={onCinemaClick}
-          />
-        )}
-      </div>
+      )}
     </div>
   );
 };

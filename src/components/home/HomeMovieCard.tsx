@@ -9,14 +9,16 @@ import { englishTitle } from '../../utils/movieTitle';
 
 interface HomeMovieCardProps {
   movie: Movie;
+  /** Filters of the home page, so the film opens with the same ones. */
+  filterQuery: string;
 }
 
-const HomeMovieCard: React.FC<HomeMovieCardProps> = ({ movie }) => {
+const HomeMovieCard: React.FC<HomeMovieCardProps> = ({ movie, filterQuery }) => {
   const navigate = useNavigate();
   const posterRef = useRef<HTMLDivElement>(null);
   const rating = movie.imdbRating ?? movie.rating;
   const tags = getCardTags(movie.variants);
-  const to = `/${movie.slug}`;
+  const to = `/${movie.slug}${filterQuery && `?${filterQuery}`}`;
 
   const metaBits = [
     movie.originalLanguage?.toUpperCase(),
@@ -90,7 +92,7 @@ const HomeMovieCard: React.FC<HomeMovieCardProps> = ({ movie }) => {
 
       <div className="pt-3">
         <h3
-          className="serif truncate text-[19px] leading-tight transition-colors group-hover:text-[rgb(var(--accent))]"
+          className="serif text-[19px] leading-tight [overflow-wrap:anywhere] transition-colors group-hover:text-[rgb(var(--accent))]"
           style={{ color: 'rgb(var(--text))' }}
         >
           {englishTitle(movie)}

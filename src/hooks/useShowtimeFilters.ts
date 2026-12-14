@@ -1,108 +1,38 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Movie } from '../types';
+import {
+  availableFilters, FilterKey, FilterValues, hasFilters, readFilters, shownValues, toggleFilter, writeFilters,
+} from '../utils/showtimeFilters';
 
 export interface ShowtimeFilters {
-  selectedCinemas: string[];
-  selectedDates: string[];
-  selectedVariants: string[];
-  tableMode: 'grid' | 'stacked';
-  setTableMode: (mode: 'grid' | 'stacked') => void;
-  toggleCinema: (cinema: string) => void;
-  toggleDate: (date: string) => void;
-  toggleVariant: (variant: string) => void;
-  toggleAllCinemas: () => void;
-  toggleAllDates: () => void;
-  toggleAllVariants: () => void;
-  resetFilters: () => void;
-  availableCinemas: string[];
-  availableDates: string[];
-  availableVariants: string[];
+  available: FilterValues;
+  /** What the person chose; an empty list means no limit. */
+  chosen: FilterValues;
+  /** What to show: the chosen values, or all of them. */
+  shown: FilterValues;
+  active: boolean;
+  toggle: (key: FilterKey, value: string) => void;
+  clear: (key: FilterKey) => void;
+  reset: () => void;
 }
 
-function getAvailable(movie: Movie) {
-  const cinemas = new Set<string>();
-  const dates = Object.keys(movie.showings).sort();
-  Object.values(movie.showings).forEach(dateShowings =>
-    Object.values(dateShowings).forEach(timeShowings =>
-      timeShowings.forEach(s => cinemas.add(s.cinema))
-    )
-  );
-  return { cinemas: Array.from(cinemas).sort(), dates, variants: movie.variants || [] };
-}
-
-export function useShowtimeFilters(movie: Movie | null): ShowtimeFilters {
+export function useShowtimeFilters(movies: Movie[]): ShowtimeFilters {
   const [searchParams, setSearchParams] = useSearchParams();
+  const available = useMemo(() => availableFilters(movies), [movies]);
+  const chosen = useMemo(() => readFilters(searchParams, available), [searchParams, available]);
+  const shown = useMemo(() => shownValues(chosen, available), [chosen, available]);
 
-  const available = useMemo(
-    () => movie ? getAvailable(movie) : { cinemas: [], dates: [], variants: [] },
-    [movie]
-  );
-
-  const paramMode = searchParams.get('mode');
-  const tableMode: 'grid' | 'stacked' = paramMode === 'grid' ? 'grid' : 'stacked';
-
-  // URL stores excluded items (comma-separated). Absent key = nothing excluded = all selected.
-  function parseExclusions(key: string): Set<string> {
-    const raw = searchParams.get(key);
-    return raw ? new Set(raw.split(',')) : new Set();
-  }
-
-  const excludedCinemas = parseExclusions('xc');
-  const excludedDates = parseExclusions('xd');
-  const excludedVariants = parseExclusions('xv');
-
-  const selectedCinemas = available.cinemas.filter(c => !excludedCinemas.has(c));
-  const selectedDates = available.dates.filter(d => !excludedDates.has(d));
-  const selectedVariants = available.variants.filter(v => !excludedVariants.has(v));
-
-  function setExclusions(key: string, excluded: Set<string>) {
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev);
-      if (excluded.size === 0) {
-        next.delete(key);
-      } else {
-        next.set(key, Array.from(excluded).join(','));
-      }
-      return next;
-    }, { replace: true });
-  }
-
-  function toggle(key: string, value: string, excluded: Set<string>) {
-    const next = new Set(excluded);
-    if (next.has(value)) next.delete(value); else next.add(value);
-    setExclusions(key, next);
-  }
+  const write = (filters: Partial<FilterValues>) =>
+    setSearchParams(previous => writeFilters(previous, filters), { replace: true });
 
   return {
-    selectedCinemas,
-    selectedDates,
-    selectedVariants,
-    tableMode,
-    setTableMode: (mode) => {
-      setSearchParams(prev => {
-        const next = new URLSearchParams(prev);
-        if (mode === 'stacked') next.delete('mode'); else next.set('mode', mode);
-        return next;
-      }, { replace: true });
-    },
-    toggleCinema: v => toggle('xc', v, excludedCinemas),
-    toggleDate: v => toggle('xd', v, excludedDates),
-    toggleVariant: v => toggle('xv', v, excludedVariants),
-    toggleAllCinemas: () => setExclusions('xc', excludedCinemas.size === 0 ? new Set(available.cinemas) : new Set()),
-    toggleAllDates: () => setExclusions('xd', excludedDates.size === 0 ? new Set(available.dates) : new Set()),
-    toggleAllVariants: () => setExclusions('xv', excludedVariants.size === 0 ? new Set(available.variants) : new Set()),
-    resetFilters: () => {
-      setSearchParams(prev => {
-        const next = new URLSearchParams(prev);
-        next.delete('xc');
-        next.delete('xd');
-        next.delete('xv');
-        return next;
-      }, { replace: true });
-    },
-    availableCinemas: available.cinemas,
-    availableDates: available.dates,
-    availableVariants: available.variants,
+    available,
+    chosen,
+    shown,
+    active: hasFilters(chosen),
+    toggle: (key, value) => write(toggleFilter(chosen, available, key, value)),
+    clear: key => write({ ...chosen, [key]: [] }),
+    reset: () => write({}),
   };
 }

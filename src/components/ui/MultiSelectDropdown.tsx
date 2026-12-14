@@ -10,11 +10,12 @@ interface Option {
 
 interface MultiSelectDropdownProps {
   label: string;
+  allLabel: string;
   options: Option[];
+  /** An empty list means no limit: everything is shown. */
   selected: string[];
   onToggle: (value: string) => void;
-  onToggleAll: () => void;
-  allSelected: boolean;
+  onClear: () => void;
 }
 
 interface Placement {
@@ -46,70 +47,79 @@ function placePanel(trigger: DOMRect, panel: DOMRect): Placement {
   return { top: openUp ? trigger.top - TRIGGER_GAP - height : trigger.bottom + TRIGGER_GAP, left, maxHeight };
 }
 
-const Checkbox: React.FC<{ checked: boolean }> = ({ checked }) => (
-  <span
+/** A real checkbox under our own box, so screen readers and the keyboard know its state. */
+const CheckRow: React.FC<{
+  label: string;
+  checked: boolean;
+  onChange: () => void;
+  mobile?: boolean;
+  className?: string;
+  color: string;
+}> = ({ label, checked, onChange, mobile, className, color }) => (
+  <label
     className={cn(
-      'flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border',
-      checked
-        ? 'border-[rgb(var(--accent-strong))] bg-[rgb(var(--accent-strong))]'
-        : 'border-[rgb(var(--border-strong))]'
+      'relative flex w-full cursor-pointer items-center gap-2.5 text-left transition-colors hover:bg-[rgb(var(--surface-muted))]',
+      mobile ? 'min-h-11 px-5 py-3 text-sm' : 'px-3 py-2 text-xs',
+      className
     )}
+    style={{ borderColor: 'rgb(var(--border))', color }}
   >
-    {checked && <Check className="h-2.5 w-2.5 text-white" />}
-  </span>
+    <input type="checkbox" className="peer sr-only" checked={checked} onChange={onChange} />
+    <span
+      aria-hidden
+      className={cn(
+        'flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[rgb(var(--accent))]',
+        checked
+          ? 'border-[rgb(var(--accent-strong))] bg-[rgb(var(--accent-strong))]'
+          : 'border-[rgb(var(--border-strong))]'
+      )}
+    >
+      {checked && <Check className="h-2.5 w-2.5 text-white" />}
+    </span>
+    {label}
+  </label>
 );
 
 const OptionList: React.FC<{
+  label: string;
+  allLabel: string;
   options: Option[];
   selected: string[];
-  allSelected: boolean;
   onToggle: (v: string) => void;
-  onToggleAll: () => void;
+  onClear: () => void;
   mobile?: boolean;
-}> = ({ options, selected, allSelected, onToggle, onToggleAll, mobile }) => (
-  <>
-    <button
-      type="button"
-      onClick={onToggleAll}
-      className={cn(
-        'flex w-full items-center gap-2.5 border-b text-left font-medium transition-colors hover:bg-[rgb(var(--surface-muted))]',
-        mobile ? 'px-5 py-3.5 text-sm' : 'px-3 py-2 text-xs'
-      )}
-      style={{ borderColor: 'rgb(var(--border))', color: 'rgb(var(--text-muted))' }}
-    >
-      <Checkbox checked={allSelected} />
-      All
-    </button>
-    <div className={cn('min-h-0 overflow-y-auto overscroll-contain', mobile ? 'max-h-[60vh]' : 'max-h-56')}>
-      {options.map(opt => {
-        const checked = selected.includes(opt.value);
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            onClick={() => onToggle(opt.value)}
-            className={cn(
-              'flex w-full items-center gap-2.5 text-left transition-colors hover:bg-[rgb(var(--surface-muted))]',
-              mobile ? 'px-5 py-3.5 text-sm' : 'px-3 py-2 text-xs'
-            )}
-            style={{ color: 'rgb(var(--text))' }}
-          >
-            <Checkbox checked={checked} />
-            {opt.label}
-          </button>
-        );
-      })}
+}> = ({ label, allLabel, options, selected, onToggle, onClear, mobile }) => (
+  <div role="group" aria-label={label} className="flex min-h-0 flex-col">
+    <CheckRow
+      label={allLabel}
+      checked={selected.length === 0}
+      onChange={onClear}
+      mobile={mobile}
+      className="border-b font-medium"
+      color="rgb(var(--text-muted))"
+    />
+    <div className={cn('relative min-h-0 overflow-y-auto overscroll-contain', mobile ? 'max-h-[60vh]' : 'max-h-56')}>
+      {options.map(opt => (
+        <CheckRow
+          key={opt.value}
+          label={opt.label}
+          checked={selected.includes(opt.value)}
+          onChange={() => onToggle(opt.value)}
+          mobile={mobile}
+          color="rgb(var(--text))"
+        />
+      ))}
     </div>
-  </>
+  </div>
 );
 
 const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
   label,
+  allLabel,
   options,
   selected,
   onToggle,
-  onToggleAll,
-  allSelected,
+  onClear,
 }) => {
   const [open, setOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -251,24 +261,25 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
     else setOpen(o => !o);
   };
 
-  const activeCount = allSelected ? 0 : selected.length;
+  const active = selected.length > 0;
 
   const trigger = (
     <button
       ref={triggerRef}
       type="button"
       onClick={handleTriggerClick}
+      aria-expanded={open}
       className={cn(
         'inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors',
-        !allSelected
+        active
           ? 'border-[rgb(var(--accent-strong))] bg-[rgb(var(--accent-strong))] text-white'
           : 'border-[rgb(var(--border-strong))] bg-[rgb(var(--surface-muted))] text-[rgb(var(--text-muted))] hover:bg-[rgb(var(--surface))]'
       )}
     >
       {label}
-      {!allSelected && (
+      {active && (
         <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-white/25 px-1 text-[10px] font-semibold text-white">
-          {activeCount}
+          {selected.length}
         </span>
       )}
       <ChevronDown className={cn('h-3 w-3 transition-transform', open && !isMobile && 'rotate-180')} />
@@ -290,11 +301,12 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
       }}
     >
       <OptionList
+        label={label}
+        allLabel={allLabel}
         options={options}
         selected={selected}
-        allSelected={allSelected}
         onToggle={onToggle}
-        onToggleAll={onToggleAll}
+        onClear={onClear}
       />
     </div>,
     document.body
@@ -331,11 +343,12 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
           </button>
         </div>
         <OptionList
+          label={label}
+          allLabel={allLabel}
           options={options}
           selected={selected}
-          allSelected={allSelected}
           onToggle={value => { if (openRef.current) onToggle(value); }}
-          onToggleAll={() => { if (openRef.current) onToggleAll(); }}
+          onClear={() => { if (openRef.current) onClear(); }}
           mobile
         />
         <div className="h-[env(safe-area-inset-bottom,0px)]" />

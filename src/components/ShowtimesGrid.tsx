@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Movie } from '../types';
 import { matchesFilters } from '../utils/cinemaUtils';
-import ShowingEntry from './ShowingEntry';
+import ShowingEntry, { ShowingClick } from './ShowingEntry';
 
 interface Props {
   showings: Movie['showings'];
@@ -10,7 +10,7 @@ interface Props {
   selectedVariants: string[];
   includeUnknown?: boolean;
   cinemaColors: Record<string, string>;
-  onCinemaClick: (name: string) => void;
+  onShowingClick: ShowingClick;
 }
 
 const ShowtimesGrid: React.FC<Props> = ({
@@ -20,7 +20,7 @@ const ShowtimesGrid: React.FC<Props> = ({
   selectedVariants,
   includeUnknown = true,
   cinemaColors,
-  onCinemaClick,
+  onShowingClick,
 }) => {
   const headerRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -130,7 +130,7 @@ const ShowtimesGrid: React.FC<Props> = ({
                               edition={showing.edition}
                               colorClass={cinemaColors[showing.cinema] ?? ''}
                               label={showing.cinema}
-                              onCinemaClick={onCinemaClick}
+                              onClick={() => onShowingClick({ date, time, showing })}
                             />
                           ))}
                         </div>

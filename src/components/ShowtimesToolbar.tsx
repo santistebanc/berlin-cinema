@@ -1,56 +1,18 @@
 import React from 'react';
-import { Columns, LayoutGrid, X } from 'lucide-react';
+import { Columns, LayoutGrid } from 'lucide-react';
 import { cn } from '../utils/cn';
-import MultiSelectDropdown from './ui/MultiSelectDropdown';
+import type { ShowtimeFilters } from '../hooks/useShowtimeFilters';
+import ShowtimeFilterBar from './ShowtimeFilterBar';
+
+export type TableMode = 'grid' | 'stacked';
 
 interface ShowtimesToolbarProps {
-  tableMode: 'grid' | 'stacked';
-  setTableMode: (mode: 'grid' | 'stacked') => void;
-  availableCinemas: string[];
-  availableDates: string[];
-  availableVariants: string[];
-  selectedCinemas: string[];
-  selectedDates: string[];
-  selectedVariants: string[];
-  toggleCinema: (v: string) => void;
-  toggleDate: (v: string) => void;
-  toggleVariant: (v: string) => void;
-  toggleAllCinemas: () => void;
-  toggleAllDates: () => void;
-  toggleAllVariants: () => void;
-  resetFilters: () => void;
+  tableMode: TableMode;
+  setTableMode: (mode: TableMode) => void;
+  filters: ShowtimeFilters;
 }
 
-const ShowtimesToolbar: React.FC<ShowtimesToolbarProps> = ({
-  tableMode,
-  setTableMode,
-  availableCinemas,
-  availableDates,
-  availableVariants,
-  selectedCinemas,
-  selectedDates,
-  selectedVariants,
-  toggleCinema,
-  toggleDate,
-  toggleVariant,
-  toggleAllCinemas,
-  toggleAllDates,
-  toggleAllVariants,
-  resetFilters,
-}) => {
-  const allCinemasSelected = selectedCinemas.length === availableCinemas.length;
-  const allDatesSelected = selectedDates.length === availableDates.length;
-  const allVariantsSelected = selectedVariants.length === availableVariants.length;
-
-  const hasFilters = !allCinemasSelected || !allDatesSelected || !allVariantsSelected;
-
-  const cinemaOptions = availableCinemas.map(c => ({ value: c, label: c }));
-  const dateOptions = availableDates.map(d => ({
-    value: d,
-    label: new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }),
-  }));
-  const variantOptions = availableVariants.map(v => ({ value: v, label: v }));
-
+const ShowtimesToolbar: React.FC<ShowtimesToolbarProps> = ({ tableMode, setTableMode, filters }) => {
   return (
     <div className="flex flex-wrap items-center gap-2 p-3 sm:p-4">
       <div
@@ -89,49 +51,7 @@ const ShowtimesToolbar: React.FC<ShowtimesToolbarProps> = ({
         </button>
       </div>
 
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-        <MultiSelectDropdown
-          label="Cinemas"
-          options={cinemaOptions}
-          selected={selectedCinemas}
-          onToggle={toggleCinema}
-          onToggleAll={toggleAllCinemas}
-          allSelected={allCinemasSelected}
-        />
-
-        <MultiSelectDropdown
-          label="Dates"
-          options={dateOptions}
-          selected={selectedDates}
-          onToggle={toggleDate}
-          onToggleAll={toggleAllDates}
-          allSelected={allDatesSelected}
-        />
-
-        {availableVariants.length > 1 && (
-          <MultiSelectDropdown
-            label="Versions"
-            options={variantOptions}
-            selected={selectedVariants}
-            onToggle={toggleVariant}
-            onToggleAll={toggleAllVariants}
-            allSelected={allVariantsSelected}
-          />
-        )}
-
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="inline-flex h-9 items-center gap-1 rounded px-2 text-xs transition-colors hover:bg-[rgb(var(--surface-muted))]"
-            style={{ color: 'rgb(var(--text-muted))' }}
-            title="Reset all filters"
-          >
-            <X className="h-3 w-3" />
-            Reset
-          </button>
-        )}
-      </div>
+      <ShowtimeFilterBar filters={filters} />
     </div>
   );
 };

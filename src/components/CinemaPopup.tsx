@@ -11,6 +11,8 @@ export interface CinemaPopupInfo {
   latitude?: number;
   longitude?: number;
   locationEvidence?: { source?: string };
+  /** The showing the person chose, such as "Dune · Tue, Dec 15, 20:00 · OV". */
+  showing?: string;
 }
 
 interface Props {
@@ -114,6 +116,7 @@ const CinemaPopup: React.FC<Props> = ({ cinema, onClose }) => {
           <h3 id={titleId} className="serif mb-1 text-2xl" style={{ color: 'rgb(var(--text))' }}>
             {cinema.name}
           </h3>
+          {cinema.showing && <p className="text-sm" style={{ color: 'rgb(var(--text))' }}>{cinema.showing}</p>}
 
           {(cinema.address || (cinema.postalCode && cinema.city)) && (
             <div className="mt-3 flex items-start gap-2.5 text-sm" style={{ color: 'rgb(var(--text-muted))' }}>
@@ -122,7 +125,7 @@ const CinemaPopup: React.FC<Props> = ({ cinema, onClose }) => {
                 href={`https://www.google.com/maps/search/${mapsQuery}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline transition-colors hover:text-[rgb(var(--accent))]"
+                className="inline-block min-h-6 underline transition-colors hover:text-[rgb(var(--accent))]"
                 style={{ textUnderlineOffset: '2px' }}
               >
                 {cinema.address}

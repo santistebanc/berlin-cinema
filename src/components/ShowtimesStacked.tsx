@@ -1,7 +1,7 @@
 import React from 'react';
 import { Movie } from '../types';
 import { matchesFilters } from '../utils/cinemaUtils';
-import ShowingEntry from './ShowingEntry';
+import ShowingEntry, { ShowingClick } from './ShowingEntry';
 
 interface Props {
   showings: Movie['showings'];
@@ -10,7 +10,7 @@ interface Props {
   selectedVariants: string[];
   includeUnknown?: boolean;
   cinemaColors: Record<string, string>;
-  onCinemaClick: (name: string) => void;
+  onShowingClick: ShowingClick;
 }
 
 const ShowtimesStacked: React.FC<Props> = ({
@@ -20,7 +20,7 @@ const ShowtimesStacked: React.FC<Props> = ({
   selectedVariants,
   includeUnknown = true,
   cinemaColors,
-  onCinemaClick,
+  onShowingClick,
 }) => {
   const filteredDates = Object.keys(showings)
     .filter(date =>
@@ -78,7 +78,7 @@ const ShowtimesStacked: React.FC<Props> = ({
                         edition={showing.edition}
                         colorClass={cinemaColors[showing.cinema] ?? ''}
                         label={showing.cinema}
-                        onCinemaClick={onCinemaClick}
+                        onClick={() => onShowingClick({ date, time, showing })}
                       />
                     ))}
                   </div>
