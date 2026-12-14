@@ -228,6 +228,10 @@ entity snapshot.
 
 ## Verification
 
+`npm run test:e2e` runs the main paths through the site in a desktop and an
+iPhone browser, on the fixed programme in `e2e/programme.ts` with the clock
+stopped. It needs `npx playwright install chromium webkit` once.
+
 Run `npm run verify -- discover` for offline scenarios and source-bound evidence.
 See [the verification guide](verification.md) for commands, controls and limits.
 

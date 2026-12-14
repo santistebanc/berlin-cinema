@@ -155,7 +155,13 @@ const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
     };
     const onScroll = (e: Event) => {
       if (panelRef.current?.contains(e.target as Node)) return;
-      setOpen(false);
+      const trigger = triggerRef.current?.getBoundingClientRect();
+      if (!trigger || !panelRef.current || trigger.bottom < 0 || trigger.top > window.innerHeight) {
+        setOpen(false);
+        return;
+      }
+      // A choice can shorten the page, which scrolls it; stay open next to the button for the next choice.
+      setPlacement(placePanel(trigger, panelRef.current.getBoundingClientRect()));
     };
     const onResize = () => setOpen(false);
     document.addEventListener('mousedown', onMouseDown);

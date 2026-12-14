@@ -11,6 +11,8 @@ export const test = base.extend<{ listingsDelay: Promise<void> }>({
   listingsDelay: [Promise.resolve(), { option: true }],
   page: async ({ page, baseURL, listingsDelay }, use) => {
     await page.clock.setFixedTime(NOW);
+    // Playwright's WebKit crashes when a test reads the page during the poster animation.
+    await page.addInitScript(() => { Reflect.deleteProperty(Document.prototype, 'startViewTransition'); });
     await page.route(url => url.origin !== baseURL, route => route.abort());
     await page.route('**/movies.json*', async route => {
       await listingsDelay;

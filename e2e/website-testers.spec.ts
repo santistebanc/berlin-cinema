@@ -13,9 +13,11 @@ test('search a film, choose one cinema and open a showing', async ({ page, isMob
   if (isMobile) {
     await expect(page.getByText('19:30')).not.toBeInViewport();
     await page.getByRole('button', { name: 'Showtimes' }).click();
+  } else {
+    await page.getByText('19:30').scrollIntoViewIfNeeded();
   }
+  await expect(page.getByText('19:30')).toBeInViewport();
   const showings = page.getByRole('region', { name: 'Showtimes' });
-  await expect(showings.getByText('19:30')).toBeInViewport();
 
   await page.getByRole('button', { name: 'Cinemas' }).click();
   const choices = page.getByRole('group', { name: 'Cinemas' });
@@ -24,6 +26,12 @@ test('search a film, choose one cinema and open a showing', async ({ page, isMob
   await expect(choices.getByRole('checkbox', { name: 'Alhambra' })).toBeChecked();
   await expect(choices.getByRole('checkbox', { name: 'All cinemas' })).not.toBeChecked();
   await expect(showings.getByRole('button', { name: /OV$|OmU$/, includeHidden: true })).toHaveText(['AlhambraOV']);
+
+
+  // The list stays open, also when fewer showings make the page shorter.
+  await choices.getByText('Zoo-Palast').click();
+  await expect(showings.getByRole('button', { name: /OV$|OmU$/, includeHidden: true })).toHaveCount(3);
+  await choices.getByText('Zoo-Palast').click();
 
   if (isMobile) await page.getByRole('button', { name: 'Close Cinemas filter' }).click();
   else await page.getByRole('button', { name: 'Cinemas' }).click();
